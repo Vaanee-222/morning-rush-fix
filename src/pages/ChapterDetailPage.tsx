@@ -154,6 +154,70 @@ export default function ChapterDetailPage() {
                 </Card>
               )}
 
+              {/* Plan Activities */}
+              <Card className="shadow-soft">
+                <CardContent className="p-6">
+                  <h2 className="font-display text-xl font-bold mb-1">
+                    <Activity className="h-5 w-5 inline mr-2 text-primary" />Plan Your Activities
+                  </h2>
+                  <p className="text-sm text-muted-foreground mb-4">Weekly wellness programs curated for this chapter — pair with your breakfast pickup.</p>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {activities.map((a) => (
+                      <div key={a.name} className="p-4 rounded-xl border border-border hover:shadow-soft transition-shadow bg-card">
+                        <div className="flex items-start gap-3 mb-2">
+                          <div className={`w-10 h-10 rounded-lg ${a.bg} flex items-center justify-center shrink-0`}>
+                            <a.icon className={`h-5 w-5 ${a.color}`} />
+                          </div>
+                          <div className="flex-1">
+                            <p className="font-semibold text-sm">{a.name}</p>
+                            <p className="text-xs text-muted-foreground">{a.schedule}</p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-3">
+                          <Badge variant="outline" className="text-[10px]">{a.level}</Badge>
+                          <span>· {a.coach}</span>
+                          <span>· {a.spots} spots</span>
+                        </div>
+                        <Button size="sm" variant="outline" className="w-full">RSVP</Button>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Chapter Highlights */}
+              <Card className="shadow-soft">
+                <CardContent className="p-6">
+                  <h2 className="font-display text-xl font-bold mb-4">
+                    <TrendingUp className="h-5 w-5 inline mr-2 text-secondary" />Chapter Highlights
+                  </h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {highlights.map(h => (
+                      <div key={h.label} className="p-4 rounded-xl bg-muted/50 border border-border text-center">
+                        <p className="font-display text-2xl font-bold text-gradient-sunrise">{h.value}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{h.label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Suggest an Activity */}
+              <Card className="shadow-soft">
+                <CardContent className="p-6">
+                  <h2 className="font-display text-xl font-bold mb-2">Suggest an Activity</h2>
+                  <p className="text-sm text-muted-foreground mb-4">Have an idea for a run route, class, or community jam? Share it with the chapter lead.</p>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input placeholder="Activity name" className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm" />
+                    <input placeholder="Preferred day / time" className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm" />
+                    <input placeholder="Your name" className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm" />
+                    <input placeholder="Contact (phone / email)" className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm" />
+                  </div>
+                  <textarea placeholder="Tell us more..." className="w-full mt-3 p-3 rounded-lg border border-border bg-background text-sm min-h-[80px]" />
+                  <Button variant="hero" className="mt-3">Submit Suggestion</Button>
+                </CardContent>
+              </Card>
+
               {/* Reviews */}
               {chapter.status === 'active' && (
                 <Card className="shadow-soft">
