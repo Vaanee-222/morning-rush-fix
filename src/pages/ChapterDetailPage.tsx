@@ -23,6 +23,23 @@ const mockEvents = [
   { title: 'Member Tasting: New Menu', date: 'Apr 12, 2026', time: '7:30 AM', spots: 30 },
 ];
 
+const activities = [
+  { icon: Activity, name: 'Morning Run', schedule: 'Mon, Wed, Fri · 5:45 AM', level: 'All levels', coach: 'Coach Arjun', spots: 24, color: 'text-primary', bg: 'bg-primary/10' },
+  { icon: Heart, name: 'Sunrise Yoga', schedule: 'Tue, Thu, Sat · 6:15 AM', level: 'Beginner–Intermediate', coach: 'Yogi Meera', spots: 18, color: 'text-secondary', bg: 'bg-secondary/10' },
+  { icon: Flame, name: 'Zumba Fit', schedule: 'Wed, Sat · 6:30 AM', level: 'All levels', coach: 'Rhea Kapoor', spots: 30, color: 'text-golden', bg: 'bg-golden/10' },
+  { icon: Music, name: 'Music & Breakfast Jam', schedule: 'Sun · 7:30 AM', level: 'Community', coach: 'DJ Kabir', spots: 40, color: 'text-primary', bg: 'bg-primary/10' },
+  { icon: Waves, name: 'Beach & Park Activity', schedule: 'Sat · 7:00 AM', level: 'Family friendly', coach: 'Coach Neel', spots: 20, color: 'text-secondary', bg: 'bg-secondary/10' },
+  { icon: Dumbbell, name: 'Strength Circuit', schedule: 'Mon, Thu · 6:00 AM', level: 'Intermediate', coach: 'Coach Vikram', spots: 15, color: 'text-golden', bg: 'bg-golden/10' },
+  { icon: Sparkles, name: 'Meditation & Mindfulness', schedule: 'Daily · 7:00 AM', level: 'All levels', coach: 'Guide Ananya', spots: 25, color: 'text-primary', bg: 'bg-primary/10' },
+];
+
+const highlights = [
+  { label: 'Weekly Activities', value: '15+' },
+  { label: 'Certified Coaches', value: '8' },
+  { label: 'Community Events/mo', value: '12' },
+  { label: 'Avg. Attendance', value: '85%' },
+];
+
 export default function ChapterDetailPage() {
   const { id } = useParams<{ id: string }>();
   const chapter = chapters.find(c => c.id === id);
