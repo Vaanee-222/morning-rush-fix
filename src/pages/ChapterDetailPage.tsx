@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MapPin, Users, Star, ArrowLeft, Clock, Utensils, CalendarDays, TrendingUp, MessageSquare } from 'lucide-react';
+import { MapPin, Users, Star, ArrowLeft, Clock, Utensils, CalendarDays, TrendingUp, MessageSquare, Activity, Music, Waves, Dumbbell, Heart, Flame, Sparkles } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { chapters } from '@/pages/ChaptersPage';
@@ -21,6 +21,23 @@ const mockEvents = [
   { title: 'Morning Yoga + Breakfast', date: 'Mar 30, 2026', time: '6:30 AM', spots: 12 },
   { title: 'Healthy Eating Workshop', date: 'Apr 5, 2026', time: '7:00 AM', spots: 25 },
   { title: 'Member Tasting: New Menu', date: 'Apr 12, 2026', time: '7:30 AM', spots: 30 },
+];
+
+const activities = [
+  { icon: Activity, name: 'Morning Run', schedule: 'Mon, Wed, Fri · 5:45 AM', level: 'All levels', coach: 'Coach Arjun', spots: 24, color: 'text-primary', bg: 'bg-primary/10' },
+  { icon: Heart, name: 'Sunrise Yoga', schedule: 'Tue, Thu, Sat · 6:15 AM', level: 'Beginner–Intermediate', coach: 'Yogi Meera', spots: 18, color: 'text-secondary', bg: 'bg-secondary/10' },
+  { icon: Flame, name: 'Zumba Fit', schedule: 'Wed, Sat · 6:30 AM', level: 'All levels', coach: 'Rhea Kapoor', spots: 30, color: 'text-golden', bg: 'bg-golden/10' },
+  { icon: Music, name: 'Music & Breakfast Jam', schedule: 'Sun · 7:30 AM', level: 'Community', coach: 'DJ Kabir', spots: 40, color: 'text-primary', bg: 'bg-primary/10' },
+  { icon: Waves, name: 'Beach & Park Activity', schedule: 'Sat · 7:00 AM', level: 'Family friendly', coach: 'Coach Neel', spots: 20, color: 'text-secondary', bg: 'bg-secondary/10' },
+  { icon: Dumbbell, name: 'Strength Circuit', schedule: 'Mon, Thu · 6:00 AM', level: 'Intermediate', coach: 'Coach Vikram', spots: 15, color: 'text-golden', bg: 'bg-golden/10' },
+  { icon: Sparkles, name: 'Meditation & Mindfulness', schedule: 'Daily · 7:00 AM', level: 'All levels', coach: 'Guide Ananya', spots: 25, color: 'text-primary', bg: 'bg-primary/10' },
+];
+
+const highlights = [
+  { label: 'Weekly Activities', value: '15+' },
+  { label: 'Certified Coaches', value: '8' },
+  { label: 'Community Events/mo', value: '12' },
+  { label: 'Avg. Attendance', value: '85%' },
 ];
 
 export default function ChapterDetailPage() {
@@ -136,6 +153,70 @@ export default function ChapterDetailPage() {
                   </CardContent>
                 </Card>
               )}
+
+              {/* Plan Activities */}
+              <Card className="shadow-soft">
+                <CardContent className="p-6">
+                  <h2 className="font-display text-xl font-bold mb-1">
+                    <Activity className="h-5 w-5 inline mr-2 text-primary" />Plan Your Activities
+                  </h2>
+                  <p className="text-sm text-muted-foreground mb-4">Weekly wellness programs curated for this chapter — pair with your breakfast pickup.</p>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {activities.map((a) => (
+                      <div key={a.name} className="p-4 rounded-xl border border-border hover:shadow-soft transition-shadow bg-card">
+                        <div className="flex items-start gap-3 mb-2">
+                          <div className={`w-10 h-10 rounded-lg ${a.bg} flex items-center justify-center shrink-0`}>
+                            <a.icon className={`h-5 w-5 ${a.color}`} />
+                          </div>
+                          <div className="flex-1">
+                            <p className="font-semibold text-sm">{a.name}</p>
+                            <p className="text-xs text-muted-foreground">{a.schedule}</p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-3">
+                          <Badge variant="outline" className="text-[10px]">{a.level}</Badge>
+                          <span>· {a.coach}</span>
+                          <span>· {a.spots} spots</span>
+                        </div>
+                        <Button size="sm" variant="outline" className="w-full">RSVP</Button>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Chapter Highlights */}
+              <Card className="shadow-soft">
+                <CardContent className="p-6">
+                  <h2 className="font-display text-xl font-bold mb-4">
+                    <TrendingUp className="h-5 w-5 inline mr-2 text-secondary" />Chapter Highlights
+                  </h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {highlights.map(h => (
+                      <div key={h.label} className="p-4 rounded-xl bg-muted/50 border border-border text-center">
+                        <p className="font-display text-2xl font-bold text-gradient-sunrise">{h.value}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{h.label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Suggest an Activity */}
+              <Card className="shadow-soft">
+                <CardContent className="p-6">
+                  <h2 className="font-display text-xl font-bold mb-2">Suggest an Activity</h2>
+                  <p className="text-sm text-muted-foreground mb-4">Have an idea for a run route, class, or community jam? Share it with the chapter lead.</p>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input placeholder="Activity name" className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm" />
+                    <input placeholder="Preferred day / time" className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm" />
+                    <input placeholder="Your name" className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm" />
+                    <input placeholder="Contact (phone / email)" className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm" />
+                  </div>
+                  <textarea placeholder="Tell us more..." className="w-full mt-3 p-3 rounded-lg border border-border bg-background text-sm min-h-[80px]" />
+                  <Button variant="hero" className="mt-3">Submit Suggestion</Button>
+                </CardContent>
+              </Card>
 
               {/* Reviews */}
               {chapter.status === 'active' && (
