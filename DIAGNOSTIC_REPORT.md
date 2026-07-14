@@ -1,119 +1,123 @@
-# Gym Cafe — End-to-End Diagnostic Report
+# Gym Cafe — End-to-End Diagnostic Report (Prioritized)
 
-_Date: 2026-07-14 · Scope: full app audit (routes, forms, dashboards, security)_
+_Date: 2026-07-14 · Scope: full app audit — routes, forms, dashboards, security, backend_
 
-## 1. Executive Summary
-
-| Area | Status | Notes |
-|---|---|---|
-| Routing | ✅ Pass | 60+ routes wired in `App.tsx`, all resolve to real components |
-| Public pages | ✅ Pass | Landing, Menu, Shop, Locations, Chapters, About, Experience, Tour, Founder, Help, Feedback, Careers, FAQ, Terms, Privacy, Refund, FSSAI all render |
-| Auth pages | ⚠️ UI-only | Login / Signup / Forgot / Reset are mocked (no Lovable Cloud calls yet) |
-| User dashboards | ✅ Pass | Dashboard, Orders, Subscriptions, Schedule, Pause, Referrals, Profile |
-| Beta Eater flow | ✅ Pass | Apply → Status → Dashboard → Feedback → History → Previews → Rewards |
-| Partner / Delivery | ✅ Pass | Program page, partner dashboard, delivery dashboard w/ tracking |
-| Admin suite | ✅ Pass | 15 admin pages + tabbed analytics/settings |
-| Chapters | ✅ Pass | 32 chapters listed, detail page now includes plan activities & highlights |
-| Backend (Cloud) | ⚠️ Empty | Cloud enabled, client configured, but **no tables, no RLS, no functions yet** |
-| Security | ⚠️ Action needed | Auth flows still local-only; enable Cloud auth + tables before launch |
-
-## 2. Route ↔ Page Coverage
-
-All routes declared in `src/App.tsx` map to an imported component. No dead imports, no missing pages. `LiveChat` mounts globally.
-
-**Verified public routes:** `/`, `/menu`, `/menu/:persona`, `/menu/item/:id`, `/pricing`, `/membership`, `/locations`, `/about`, `/quiz`, `/tour`, `/founder-story`, `/shop`, `/experience`, `/chapters`, `/chapters/:id`, `/contact`, `/help`, `/feedback`, `/careers`, `/faq`, `/terms`, `/privacy`, `/refund-policy`, `/license`.
-
-**Auth:** `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/onboarding`.
-
-**Beta:** `/beta/apply`, `/beta/status`, `/beta/dashboard`, `/beta/feedback/new`, `/beta/feedback/:id`, `/beta/feedback/history`, `/beta/previews`, `/beta/rewards`.
-
-**Partner/Delivery:** `/partner`, `/partner/dashboard`, `/delivery/dashboard`.
-
-**User:** `/dashboard`, `/profile`, `/cart`, `/checkout`, `/order/confirmation/:id`, `/orders`, `/subscriptions`, `/subscription/schedule`, `/subscription/pause`, `/referrals`.
-
-**Admin:** `/admin`, `/admin/orders`, `/admin/menu`, `/admin/customers`, `/admin/subscriptions`, `/admin/stations`, `/admin/partners`, `/admin/inventory`, `/admin/notifications`, `/admin/memberships`, `/admin/chapters`, `/admin/analytics(/:tab)`, `/admin/settings(/:tab)`, `/admin/profile`.
-
-Unknown paths → `NotFound` (404). ✅
-
-## 3. Forms & Interactions — findings
-
-| Form | Location | Behavior | Verdict |
-|---|---|---|---|
-| Login (email/OTP) | `/login` | Local validation → `navigate('/dashboard')` | ⚠️ Mock — wire to Cloud auth |
-| Signup | `/signup` | Local | ⚠️ Mock |
-| Forgot / Reset password | `/forgot-password`, `/reset-password` | Local | ⚠️ Wire `resetPasswordForEmail` |
-| Onboarding wizard | `/onboarding` | Persists to local state | ✅ Works, no persistence |
-| Beta application | `/beta/apply` | Toast on submit | ✅ UI |
-| Beta feedback | `/beta/feedback/new` | Toast on submit | ✅ UI |
-| Contact & Careers apply | `/contact`, `/careers` | Toast | ⚠️ No email/DB delivery |
-| Chapter "Start a chapter" | `/chapters` | Toast | ✅ UI |
-| Chapter "Suggest activity" | `/chapters/:id` | New — toast | ✅ Added this pass |
-| Add Chapter (admin) | `/admin/chapters` | Toast | ✅ UI |
-| Checkout | `/checkout` | Fake payment → confirmation | ⚠️ No Razorpay integration yet |
-| Live Chat | Global | Canned KB replies | ✅ |
-
-**No broken buttons** detected in nav or footer. Footer links (Beta, Careers, FAQ, Terms, Privacy, Refund, FSSAI, Founder Story, Help, Feedback) all route.
-
-## 4. Dashboards
-
-- **User Dashboard** — hero KPIs, next pickup, subscription card, quick links → all links resolve.
-- **Admin Dashboard** — extended overview (revenue, orders, active subs, chapter stats, alerts). Tabs on analytics/settings work via `useParams`.
-- **Beta Dashboard** — application status, feedback CTA, exclusive previews, rewards balance.
-- **Partner Dashboard** — station orders, prep queue, revenue split.
-- **Delivery Dashboard** — active pickups, map placeholder, status transitions.
-- **Chapter Detail** — now includes: Plan Activities (Run, Yoga, Zumba, Music, Beach/Park, Strength, Meditation), Highlights strip, Suggest-an-Activity form.
-
-## 5. Security Implementation Review
-
-### Currently
-- Frontend-only auth (localStorage, no session enforcement).
-- No RLS because there are no user tables yet.
-- No role table — admin routes are open (any visitor can hit `/admin/*`).
-- Supabase publishable/anon key correctly kept in `.env` under `VITE_` prefix.
-- No secrets logged.
-
-### Required before production
-1. **Enable Cloud auth** — email/password + Google. Add real `signInWithPassword`, `signUp`, `signOut`, `resetPasswordForEmail`. Hook `onAuthStateChange`.
-2. **`profiles` table** — `id uuid pk references auth.users on delete cascade`, display name, avatar, persona, chapter_id. Trigger on `auth.users` insert.
-3. **`user_roles` table + `has_role()` SECURITY DEFINER function** — enum: `admin`, `partner`, `delivery`, `beta`, `member`. Guard admin/partner/delivery routes with a `<ProtectedRoute role="admin">` wrapper that calls `has_role`.
-4. **RLS + GRANTs** on every new public table (users can only read/write their own rows; admins via `has_role`).
-5. **Password HIBP check** — enable via Cloud auth settings.
-6. **Input validation** — add `zod` schemas on all forms (login, signup, contact, careers, checkout, beta application, chapter suggest, admin CRUD).
-7. **Rate limiting** on any edge functions (WhatsApp send, OTP, payment webhooks) once added.
-8. **Never store roles on profile row** — always the separate `user_roles` table (as per platform guidance).
-
-## 6. Backend (Lovable Cloud) state
-
-- Client wired (`src/integrations/supabase/client.ts`).
-- Secrets present: `LOVABLE_API_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`.
-- **Zero tables, zero functions, zero storage buckets, zero triggers.**
-- Recommended first migration bundle: `profiles`, `user_roles` + `has_role`, `chapters`, `chapter_activities`, `chapter_activity_rsvps`, `orders`, `subscriptions`, `beta_applications`, `feedback`, `careers_applications`, `contact_messages`.
-
-## 7. Broken link / dead code sweep
-
-- No dead imports in `App.tsx`.
-- `src/pages/Index.tsx` exists but is not routed — safe to remove or repurpose. **Recommendation:** delete in a follow-up cleanup pass.
-- All `Link to="…"` targets across Navbar/Footer/Dashboards resolve to declared routes.
-
-## 8. Unit-test posture
-
-- Vitest + Testing Library configured (`vitest.config.ts`, `src/test/setup.ts`).
-- Only `example.test.ts` exists. Suggested next tests:
-  - `Navbar` — renders links, mobile menu toggles.
-  - `ChapterDetailPage` — activities render, RSVP button present, 404 fallback.
-  - `LoginPage` — mode toggle, OTP two-step, validation error toast.
-  - `Footer` — every footer link href present.
-  - Guards for `<ProtectedRoute>` (once introduced).
-
-## 9. Recommendations (prioritized)
-
-1. Wire Cloud auth + `profiles` + `user_roles` (unblocks real dashboards).
-2. Add `<ProtectedRoute>` and role guards for `/admin/*`, `/partner/*`, `/delivery/*`, `/beta/dashboard`.
-3. Persist orders / subscriptions / chapter RSVPs to Cloud.
-4. Wire Razorpay in `/checkout`.
-5. Add zod validation across all forms.
-6. Add Vitest coverage for critical guards and forms.
-7. Remove the unused `src/pages/Index.tsx`.
+Priority key:
+- **P0 — Blocker.** Must fix before any real user or launch. Security, data loss, or auth bypass.
+- **P1 — Critical.** Core feature is mocked or non-functional; blocks primary user journey.
+- **P2 — Important.** Quality, validation, coverage, or UX polish that should ship soon.
+- **P3 — Nice-to-have.** Cleanup, minor UX, extra tests.
 
 ---
-_Report generated by automated audit. No blocking runtime errors detected in current preview._
+
+## P0 — Blockers (fix first)
+
+### P0-1 · Admin, Partner, Delivery routes are publicly accessible
+Any visitor can open `/admin/*`, `/partner/dashboard`, `/delivery/dashboard`, `/beta/dashboard`. There is no auth check, no role check, no redirect.
+**Fix:** create `user_roles` table + `has_role()` SECURITY DEFINER function + `<ProtectedRoute role="…">` wrapper. Enum: `admin | partner | delivery | beta | member`. Never store roles on `profiles`.
+
+### P0-2 · Authentication is entirely mocked
+`LoginPage`, `SignupPage`, `ForgotPasswordPage`, `ResetPasswordPage` do local validation then `navigate('/dashboard')`. No Cloud call, no session, no `onAuthStateChange`.
+**Fix:** wire Cloud auth (email/password + Google by default). Use `signInWithPassword`, `signUp` with `emailRedirectTo: window.location.origin`, `resetPasswordForEmail` with `redirectTo: ${origin}/reset-password`, and `onAuthStateChange` at app root.
+
+### P0-3 · No `profiles` / `user_roles` tables exist
+Cloud is enabled but the database is empty (0 tables, 0 policies, 0 functions). Once auth ships, missing tables will break dashboards immediately.
+**Fix:** first migration bundle — `profiles`, `user_roles`, `has_role()`, RLS + explicit `GRANT`s on every public table.
+
+### P0-4 · No input validation on any form
+Login, signup, contact, careers, beta application, chapter suggest, admin CRUD, checkout — none use zod. Free-text goes straight to state and (eventually) the DB.
+**Fix:** add zod schemas with `trim()`, `max()`, `email()`, phone regex; enforce on submit before any Cloud/API call.
+
+### P0-5 · Enable Password HIBP check
+Not enabled on Cloud auth settings. Required before real signups.
+
+---
+
+## P1 — Critical (core journeys not real)
+
+### P1-1 · Checkout does not take payment
+`/checkout` fakes success and routes to confirmation. No Razorpay, no order row, no receipt.
+**Fix:** integrate Razorpay via edge function; insert `orders` row on webhook success; enforce RLS (`user_id = auth.uid()`).
+
+### P1-2 · Orders / Subscriptions / RSVPs are not persisted
+`OrdersPage`, `SubscriptionsPage`, `ScheduleMealsPage`, `PauseSubscriptionPage`, `ReferralsPage`, chapter Activity RSVPs all read from mock arrays.
+**Fix:** tables `orders`, `subscriptions`, `subscription_pauses`, `chapter_activity_rsvps`, `referrals` with RLS scoped to `auth.uid()`.
+
+### P1-3 · Contact, Careers, Beta application, Chapter-Suggest submit into a toast
+No delivery mechanism. Forms confirm success that never happened.
+**Fix:** tables `contact_messages`, `careers_applications`, `beta_applications`, `chapter_activity_suggestions`; optional edge function to email admin.
+
+### P1-4 · Admin CRUD is UI-only
+Admin Menu, Inventory, Customers, Partners, Chapters, Memberships, Subscriptions, Stations, Notifications, Settings all mutate local state.
+**Fix:** back each list with a Cloud table; gate writes via `has_role('admin')` policies.
+
+### P1-5 · Live Chat has no persistence, no handoff
+Canned replies only. Fine as demo but flagged so it isn't mistaken for support.
+
+---
+
+## P2 — Important (quality / coverage)
+
+### P2-1 · Unit test coverage is 1 file
+Only `example.test.ts`. Add tests for:
+- `Navbar` links + mobile toggle
+- `Footer` link inventory
+- `ChapterDetailPage` — 404 fallback, activities render, RSVP button
+- `LoginPage` — email/OTP toggle, validation
+- `<ProtectedRoute>` once introduced
+
+### P2-2 · No route-level error boundary
+An error inside any page crashes the tree. Add `<ErrorBoundary>` around `<Routes>`.
+
+### P2-3 · SEO metadata is per-page ad hoc
+Landing has a title; several inner pages inherit the default. Add `<Helmet>` with unique `<title>` + `<meta description>` + canonical for each public route.
+
+### P2-4 · Accessibility gaps
+- Several icon-only buttons (nav, close, sort) lack `aria-label`.
+- Chapter "Suggest activity" inputs on the detail page have placeholder-only labels — add visible `<label>` for screen readers.
+
+### P2-5 · Form fields lack length + character limits
+Even before zod lands, add `maxLength` on `<Input>`/`<Textarea>` for name (100), email (255), message (1000), phone (15).
+
+### P2-6 · Confirm-dialog for destructive admin actions
+Ban customer, delete menu item, remove chapter, cancel subscription — currently one-click. Wrap in `<AlertDialog>`.
+
+---
+
+## P3 — Nice-to-have (cleanup)
+
+### P3-1 · `src/pages/Index.tsx` is unused
+Not routed anywhere. Delete in the next cleanup pass.
+
+### P3-2 · Duplicate mock data across pages
+`chapters`, menu items, and orders are inlined in multiple files. Consolidate under `src/data/` once Cloud tables exist.
+
+### P3-3 · Live Chat knowledge base is a string blob
+Move to `src/data/kb.ts` with typed intents for easier maintenance.
+
+### P3-4 · Delivery dashboard map is a placeholder
+Add a real map (Leaflet + OpenStreetMap tiles — no key required) once orders persist.
+
+### P3-5 · Consistent empty-states
+Several list pages (Orders, Feedback History, Beta Rewards) render nothing when arrays are empty. Add friendly empty-state cards.
+
+---
+
+## Coverage snapshot (unchanged)
+
+- **Routes:** 60+ declared in `App.tsx`, all resolve, unknown paths → `NotFound`.
+- **Public pages:** all render (Landing, Menu, Shop, Locations, Chapters + detail, About, Experience, Tour, Founder, Help, Feedback, Careers, FAQ, Terms, Privacy, Refund, FSSAI).
+- **Dashboards present:** User, Admin (+ tabbed analytics/settings), Beta, Partner, Delivery, Admin Profile.
+- **Chapter detail** now includes Plan Activities (Run, Yoga, Zumba, Music, Beach/Park, Strength, Meditation), Highlights strip, Suggest-an-Activity form.
+- **Cloud state:** enabled, client wired, secrets present, **0 tables / 0 policies / 0 functions / 0 buckets**.
+
+---
+
+## Suggested execution order
+
+1. Ship P0-1 → P0-5 as one migration + auth PR (auth, `profiles`, `user_roles`, `has_role`, ProtectedRoute, HIBP, zod on auth forms).
+2. Ship P1-1 → P1-4 as the "make it real" milestone (payment + persistence for orders, subs, form submissions, admin CRUD).
+3. Ship P2 items in parallel with P1 where cheap (SEO, a11y labels, input caps).
+4. P3 during cleanup sprint.
+
+_No blocking runtime errors detected in current preview build._
