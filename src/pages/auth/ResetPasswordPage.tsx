@@ -4,8 +4,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { motion } from 'framer-motion';
-import { Lock, Eye, EyeOff, ArrowRight, CheckCircle } from 'lucide-react';
+import { Lock, Eye, EyeOff, ArrowRight, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { passwordSchema } from '@/lib/validation';
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
@@ -13,11 +15,16 @@ export default function ResetPasswordPage() {
   const [confirm, setConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const handleReset = () => {
-    if (!password || !confirm) { toast.error('Please fill all fields'); return; }
-    if (password.length < 6) { toast.error('Password must be at least 6 characters'); return; }
+  const handleReset = async () => {
+    const parsed = passwordSchema.safeParse(password);
+    if (!parsed.success) { toast.error(parsed.error.errors[0].message); return; }
     if (password !== confirm) { toast.error('Passwords do not match'); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
     setDone(true);
     toast.success('Password reset successfully!');
   };
@@ -28,7 +35,7 @@ export default function ResetPasswordPage() {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 mb-6">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl gradient-sunrise">
-              <span className="text-xl font-bold text-primary-foreground">7</span>
+              <span className="text-xl font-bold text-primary-foreground">G</span>
             </div>
           </Link>
           <h1 className="font-display text-3xl font-bold">{done ? 'All Done!' : 'Reset Password'}</h1>
@@ -52,8 +59,8 @@ export default function ResetPasswordPage() {
                   <label className="text-sm font-medium mb-1 block">New Password</label>
                   <div className="relative">
                     <Lock className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input type={showPassword ? 'text' : 'password'} placeholder="Min 6 characters" className="pl-9 pr-10" value={password} onChange={e => setPassword(e.target.value)} />
-                    <button onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                    <Input type={showPassword ? 'text' : 'password'} placeholder="Min 8 characters" className="pl-9 pr-10" value={password} onChange={e => setPassword(e.target.value)} maxLength={128} />
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label="Toggle password visibility" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
@@ -62,11 +69,11 @@ export default function ResetPasswordPage() {
                   <label className="text-sm font-medium mb-1 block">Confirm Password</label>
                   <div className="relative">
                     <Lock className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input type="password" placeholder="Re-enter password" className="pl-9" value={confirm} onChange={e => setConfirm(e.target.value)} />
+                    <Input type="password" placeholder="Re-enter password" className="pl-9" value={confirm} onChange={e => setConfirm(e.target.value)} maxLength={128} />
                   </div>
                 </div>
-                <Button variant="hero" className="w-full" onClick={handleReset}>
-                  Reset Password <ArrowRight className="ml-2 h-4 w-4" />
+                <Button variant="hero" className="w-full" onClick={handleReset} disabled={busy}>
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Reset Password <ArrowRight className="ml-2 h-4 w-4" /></>}
                 </Button>
               </div>
             )}
