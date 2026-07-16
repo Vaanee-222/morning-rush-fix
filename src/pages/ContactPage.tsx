@@ -22,7 +22,12 @@ export default function ContactPage() {
     const parsed = contactSchema.safeParse({ name, email, subject, message });
     if (!parsed.success) { toast.error(flatten(parsed.error)); return; }
     setBusy(true);
-    const { error } = await supabase.from('contact_messages').insert(parsed.data);
+    const { error } = await supabase.from('contact_messages').insert({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      subject: parsed.data.subject ?? null,
+      message: parsed.data.message,
+    });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Message sent — we'll reply within 24 hours.");
