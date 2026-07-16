@@ -4,6 +4,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LiveChat } from "@/components/LiveChat";
+import { AuthProvider } from "@/hooks/useAuth";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import LandingPage from "./pages/LandingPage";
 import MenuPage from "./pages/MenuPage";
 import MenuItemDetailPage from "./pages/MenuItemDetailPage";
@@ -70,96 +72,104 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+const Auth = ({ children }: { children: React.ReactNode }) => <ProtectedRoute>{children}</ProtectedRoute>;
+const Admin = ({ children }: { children: React.ReactNode }) => <ProtectedRoute requireRole="admin">{children}</ProtectedRoute>;
+const Partner = ({ children }: { children: React.ReactNode }) => <ProtectedRoute requireRole="partner">{children}</ProtectedRoute>;
+const Delivery = ({ children }: { children: React.ReactNode }) => <ProtectedRoute requireRole="delivery">{children}</ProtectedRoute>;
+const Beta = ({ children }: { children: React.ReactNode }) => <ProtectedRoute requireRole="beta">{children}</ProtectedRoute>;
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          {/* Public */}
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/menu" element={<MenuPage />} />
-          <Route path="/menu/:persona" element={<MenuPage />} />
-          <Route path="/menu/item/:id" element={<MenuItemDetailPage />} />
-          <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/membership" element={<MembershipPage />} />
-          <Route path="/locations" element={<LocationsPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/quiz" element={<QuizPage />} />
-          <Route path="/tour" element={<TourPage />} />
-          <Route path="/founder-story" element={<FounderStoryPage />} />
-          <Route path="/shop" element={<ShopPage />} />
-          <Route path="/experience" element={<ExperiencePage />} />
-          <Route path="/chapters" element={<ChaptersPage />} />
-          <Route path="/chapters/:id" element={<ChapterDetailPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/help" element={<HelpCenterPage />} />
-          <Route path="/feedback" element={<FeedbackPage />} />
-          <Route path="/careers" element={<CareersPage />} />
-          <Route path="/faq" element={<FAQPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/refund-policy" element={<RefundPolicyPage />} />
-          <Route path="/license" element={<FSSAIPage />} />
+        <AuthProvider>
+          <Routes>
+            {/* Public */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/menu" element={<MenuPage />} />
+            <Route path="/menu/:persona" element={<MenuPage />} />
+            <Route path="/menu/item/:id" element={<MenuItemDetailPage />} />
+            <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/membership" element={<MembershipPage />} />
+            <Route path="/locations" element={<LocationsPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/quiz" element={<QuizPage />} />
+            <Route path="/tour" element={<TourPage />} />
+            <Route path="/founder-story" element={<FounderStoryPage />} />
+            <Route path="/shop" element={<ShopPage />} />
+            <Route path="/experience" element={<ExperiencePage />} />
+            <Route path="/chapters" element={<ChaptersPage />} />
+            <Route path="/chapters/:id" element={<ChapterDetailPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/help" element={<HelpCenterPage />} />
+            <Route path="/feedback" element={<FeedbackPage />} />
+            <Route path="/careers" element={<CareersPage />} />
+            <Route path="/faq" element={<FAQPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/refund-policy" element={<RefundPolicyPage />} />
+            <Route path="/license" element={<FSSAIPage />} />
 
-          {/* Auth */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/onboarding" element={<OnboardingPage />} />
+            {/* Auth */}
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/onboarding" element={<Auth><OnboardingPage /></Auth>} />
 
-          {/* Beta Eater */}
-          <Route path="/beta/apply" element={<BetaEaterPage />} />
-          <Route path="/beta/status" element={<BetaStatusPage />} />
-          <Route path="/beta/dashboard" element={<BetaDashboardPage />} />
-          <Route path="/beta/feedback/new" element={<BetaFeedbackPage />} />
-          <Route path="/beta/feedback/:id" element={<BetaFeedbackPage />} />
-          <Route path="/beta/feedback/history" element={<BetaFeedbackHistoryPage />} />
-          <Route path="/beta/previews" element={<BetaPreviewsPage />} />
-          <Route path="/beta/rewards" element={<BetaRewardsPage />} />
+            {/* Beta Eater (public application, gated dashboards) */}
+            <Route path="/beta/apply" element={<BetaEaterPage />} />
+            <Route path="/beta/status" element={<Auth><BetaStatusPage /></Auth>} />
+            <Route path="/beta/dashboard" element={<Beta><BetaDashboardPage /></Beta>} />
+            <Route path="/beta/feedback/new" element={<Beta><BetaFeedbackPage /></Beta>} />
+            <Route path="/beta/feedback/:id" element={<Beta><BetaFeedbackPage /></Beta>} />
+            <Route path="/beta/feedback/history" element={<Beta><BetaFeedbackHistoryPage /></Beta>} />
+            <Route path="/beta/previews" element={<Beta><BetaPreviewsPage /></Beta>} />
+            <Route path="/beta/rewards" element={<Beta><BetaRewardsPage /></Beta>} />
 
-          {/* Partner */}
-          <Route path="/partner" element={<PartnerProgramPage />} />
-          <Route path="/partner/dashboard" element={<PartnerDashboardPage />} />
+            {/* Partner */}
+            <Route path="/partner" element={<PartnerProgramPage />} />
+            <Route path="/partner/dashboard" element={<Partner><PartnerDashboardPage /></Partner>} />
 
-          {/* Delivery Partner */}
-          <Route path="/delivery/dashboard" element={<DeliveryDashboardPage />} />
+            {/* Delivery Partner */}
+            <Route path="/delivery/dashboard" element={<Delivery><DeliveryDashboardPage /></Delivery>} />
 
-          {/* User */}
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/cart" element={<CartPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/order/confirmation/:id" element={<OrderConfirmationPage />} />
-          <Route path="/orders" element={<OrdersPage />} />
-          <Route path="/subscriptions" element={<SubscriptionsPage />} />
-          <Route path="/subscription/schedule" element={<ScheduleMealsPage />} />
-          <Route path="/subscription/pause" element={<PauseSubscriptionPage />} />
-          <Route path="/referrals" element={<ReferralsPage />} />
+            {/* User */}
+            <Route path="/dashboard" element={<Auth><DashboardPage /></Auth>} />
+            <Route path="/profile" element={<Auth><ProfilePage /></Auth>} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<Auth><CheckoutPage /></Auth>} />
+            <Route path="/order/confirmation/:id" element={<Auth><OrderConfirmationPage /></Auth>} />
+            <Route path="/orders" element={<Auth><OrdersPage /></Auth>} />
+            <Route path="/subscriptions" element={<Auth><SubscriptionsPage /></Auth>} />
+            <Route path="/subscription/schedule" element={<Auth><ScheduleMealsPage /></Auth>} />
+            <Route path="/subscription/pause" element={<Auth><PauseSubscriptionPage /></Auth>} />
+            <Route path="/referrals" element={<Auth><ReferralsPage /></Auth>} />
 
-          {/* Admin */}
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/orders" element={<AdminOrdersPage />} />
-          <Route path="/admin/menu" element={<AdminMenuPage />} />
-          <Route path="/admin/customers" element={<AdminCustomersPage />} />
-          <Route path="/admin/subscriptions" element={<AdminSubscriptionsPage />} />
-          <Route path="/admin/stations" element={<AdminStationsPage />} />
-          <Route path="/admin/partners" element={<AdminPartnersPage />} />
-          <Route path="/admin/inventory" element={<AdminInventoryPage />} />
-          <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
-          <Route path="/admin/memberships" element={<AdminMembershipsPage />} />
-          <Route path="/admin/chapters" element={<AdminChaptersPage />} />
-          <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
-          <Route path="/admin/analytics/:tab" element={<AdminAnalyticsPage />} />
-          <Route path="/admin/settings" element={<AdminSettingsPage />} />
-          <Route path="/admin/settings/:tab" element={<AdminSettingsPage />} />
-          <Route path="/admin/profile" element={<AdminProfilePage />} />
+            {/* Admin */}
+            <Route path="/admin" element={<Admin><AdminDashboard /></Admin>} />
+            <Route path="/admin/orders" element={<Admin><AdminOrdersPage /></Admin>} />
+            <Route path="/admin/menu" element={<Admin><AdminMenuPage /></Admin>} />
+            <Route path="/admin/customers" element={<Admin><AdminCustomersPage /></Admin>} />
+            <Route path="/admin/subscriptions" element={<Admin><AdminSubscriptionsPage /></Admin>} />
+            <Route path="/admin/stations" element={<Admin><AdminStationsPage /></Admin>} />
+            <Route path="/admin/partners" element={<Admin><AdminPartnersPage /></Admin>} />
+            <Route path="/admin/inventory" element={<Admin><AdminInventoryPage /></Admin>} />
+            <Route path="/admin/notifications" element={<Admin><AdminNotificationsPage /></Admin>} />
+            <Route path="/admin/memberships" element={<Admin><AdminMembershipsPage /></Admin>} />
+            <Route path="/admin/chapters" element={<Admin><AdminChaptersPage /></Admin>} />
+            <Route path="/admin/analytics" element={<Admin><AdminAnalyticsPage /></Admin>} />
+            <Route path="/admin/analytics/:tab" element={<Admin><AdminAnalyticsPage /></Admin>} />
+            <Route path="/admin/settings" element={<Admin><AdminSettingsPage /></Admin>} />
+            <Route path="/admin/settings/:tab" element={<Admin><AdminSettingsPage /></Admin>} />
+            <Route path="/admin/profile" element={<Admin><AdminProfilePage /></Admin>} />
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        <LiveChat />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          <LiveChat />
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

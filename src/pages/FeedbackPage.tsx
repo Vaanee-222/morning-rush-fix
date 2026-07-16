@@ -3,14 +3,36 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Star, Send, ThumbsUp } from 'lucide-react';
+import { Star, Send, ThumbsUp, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { feedbackSchema, flatten } from '@/lib/validation';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function FeedbackPage() {
+  const { user } = useAuth();
   const [rating, setRating] = useState(0);
+  const [category, setCategory] = useState<string | undefined>();
+  const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const parsed = feedbackSchema.safeParse({ rating: rating || undefined, category, message });
+    if (!parsed.success) { toast.error(flatten(parsed.error)); return; }
+    setBusy(true);
+    const { error } = await supabase.from('feedback').insert({
+      rating: parsed.data.rating ?? null,
+      category: parsed.data.category ?? null,
+      message: parsed.data.message,
+      user_id: user?.id ?? null,
+    });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    setSubmitted(true);
+  };
 
   if (submitted) {
     return (
@@ -22,7 +44,7 @@ export default function FeedbackPage() {
           </div>
           <h1 className="font-display text-3xl font-bold mb-3">Thank You! 🎉</h1>
           <p className="text-muted-foreground mb-6">Your feedback helps us make Gym Cafe better for everyone.</p>
-          <Button variant="hero" onClick={() => setSubmitted(false)}>Submit Another</Button>
+          <Button variant="hero" onClick={() => { setSubmitted(false); setRating(0); setCategory(undefined); setMessage(''); }}>Submit Another</Button>
         </div>
         <Footer />
       </div>
@@ -44,7 +66,7 @@ export default function FeedbackPage() {
               <label className="font-medium block mb-2">How would you rate your overall experience?</label>
               <div className="flex gap-2">
                 {[1, 2, 3, 4, 5].map(n => (
-                  <button key={n} onClick={() => setRating(n)}>
+                  <button key={n} type="button" aria-label={`${n} stars`} onClick={() => setRating(n)}>
                     <Star className={`h-8 w-8 transition-colors ${n <= rating ? 'fill-golden text-golden' : 'text-muted'}`} />
                   </button>
                 ))}
@@ -52,35 +74,21 @@ export default function FeedbackPage() {
             </div>
 
             <div>
-              <label className="font-medium block mb-2">What went well?</label>
+              <label className="font-medium block mb-2">Category</label>
               <div className="flex flex-wrap gap-2">
                 {['Food Quality', 'Taste', 'Speed', 'Packaging', 'Variety', 'Value', 'Staff'].map(t => (
-                  <Badge key={t} variant="outline" className="cursor-pointer hover:bg-primary/10">{t}</Badge>
+                  <Badge key={t} variant={category === t ? 'default' : 'outline'} className="cursor-pointer hover:bg-primary/10" onClick={() => setCategory(t)}>{t}</Badge>
                 ))}
               </div>
             </div>
 
             <div>
-              <label className="font-medium block mb-2">What could we improve?</label>
-              <div className="flex flex-wrap gap-2">
-                {['More Options', 'Portion Size', 'Wait Time', 'App Experience', 'Pricing', 'Stations'].map(t => (
-                  <Badge key={t} variant="outline" className="cursor-pointer hover:bg-destructive/10">{t}</Badge>
-                ))}
-              </div>
+              <label className="font-medium block mb-2">Tell us more</label>
+              <Textarea placeholder="Share your detailed feedback..." rows={4} value={message} onChange={e => setMessage(e.target.value)} maxLength={2000} />
             </div>
 
-            <div>
-              <label className="font-medium block mb-2">Tell us more (optional)</label>
-              <Textarea placeholder="Share your detailed feedback..." rows={4} />
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div><label className="text-sm font-medium mb-1 block">Name (optional)</label><Input placeholder="Your name" /></div>
-              <div><label className="text-sm font-medium mb-1 block">Email (optional)</label><Input placeholder="for follow-up" type="email" /></div>
-            </div>
-
-            <Button variant="hero" className="w-full" onClick={() => setSubmitted(true)}>
-              <Send className="h-4 w-4 mr-2" /> Submit Feedback
+            <Button variant="hero" className="w-full" onClick={submit} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send className="h-4 w-4 mr-2" /> Submit Feedback</>}
             </Button>
           </CardContent>
         </Card>
