@@ -1,0 +1,3 @@
+- [ ] Build an interactive Gym Cafe investor pitch deck at /pitch with sourced market context, product and rollout plan, and a $5M proposed raise.
+- [ ] Validate slide navigation, fullscreen/print modes, and visual layout at desktop and mobile sizes.
+- [ ] Disclose unverified traction, illustrative sample pricing, and the assumed fundraising currency in the deck.
